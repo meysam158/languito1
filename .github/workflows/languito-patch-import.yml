@@ -1,0 +1,88 @@
+name: Import Languito production patch
+on:
+  push:
+    branches:
+      - feat/languito-production-upgrade
+    paths:
+      - .github/workflows/languito-patch-import.yml
+permissions:
+  contents: write
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact base
+        uses: actions/checkout@v4
+        with:
+          ref: 8a9bbc5bf868211555cdcdb5e33a3308de52b874
+          fetch-depth: 0
+      - name: Download and unpack patch bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output /tmp/languito-patches.zip 'https://ais-dev-bhwm4dwkfagkvqvwyxoddz-1035447721556.europe-west2.run.app/downloads/languito-upgrade-all-31-files.zip'
+          mkdir -p /tmp/languito-patches
+          unzip -q /tmp/languito-patches.zip -d /tmp/languito-patches
+          find /tmp/languito-patches -type f -maxdepth 3 -printf '%P\n' | sort
+      - name: Reassemble split patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/languito-patches
+          cat 02c-curricula-english-part1.patch.part 02c-curricula-english-part2.patch.part > 02c-curricula-english.patch
+          cat 02d-curricula-french-german-part1.patch.part 02d-curricula-french-german-part2.patch.part > 02d-curricula-french-german.patch
+          cat 03f-auth-splash-screens-part1.patch.part 03f-auth-splash-screens-part2.patch.part > 03f-auth-splash-screens.patch
+          cat 03h-learning-path-lesson-screens-part1.patch.part 03h-learning-path-lesson-screens-part2.patch.part > 03h-learning-path-lesson-screens.patch
+          cat 03i-compete-community-screens-part1.patch.part 03i-compete-community-screens-part2.patch.part > 03i-compete-community-screens.patch
+          cat 03j-profile-modals-screens-part1.patch.part 03j-profile-modals-screens-part2.patch.part > 03j-profile-modals-screens.patch
+          cat 04d-cloud-functions-lockfile-part1.patch.part 04d-cloud-functions-lockfile-part2.patch.part 04d-cloud-functions-lockfile-part3.patch.part > 04d-cloud-functions-lockfile.patch
+      - name: Apply all 22 patches and verify expected tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/languito-patches
+          patches=(
+            01a-gradle-manifest-theme-colors.patch
+            01b-theme-flags-fox-components.patch
+            02a-curricula-catalog-language.patch
+            02b-curricula-arabic.patch
+            02c-curricula-english.patch
+            02d-curricula-french-german.patch
+            02e-placement-engine.patch
+            03a-models-auth-backend-multiplayer.patch
+            03b-repository.patch
+            03c-viewmodel.patch
+            03d-strings-grammar-placement-ui.patch
+            03e-mainactivity.patch
+            03f-auth-splash-screens.patch
+            03g-home-dashboard-screen.patch
+            03h-learning-path-lesson-screens.patch
+            03i-compete-community-screens.patch
+            03j-profile-modals-screens.patch
+            04a-firebase-rules-blueprint.patch
+            04b-firebase-and-unit-tests.patch
+            04c-cloud-functions-source.patch
+            04d-cloud-functions-lockfile.patch
+            05-remaining-files.patch
+          )
+          for patch in "${patches[@]}"; do
+            echo "Checking $patch"
+            git -C "$GITHUB_WORKSPACE" apply --check "$patch"
+            git -C "$GITHUB_WORKSPACE" apply "$patch"
+          done
+          cd "$GITHUB_WORKSPACE"
+          actual="$(git write-tree)"
+          expected="21b55edced9c60eda8c4dcf3688c9576f748679f"
+          echo "Expected tree: $expected"
+          echo "Actual tree:   $actual"
+          test "$actual" = "$expected"
+      - name: Commit and push verified upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Upgrade Languito production architecture and curriculum"
+          git push origin HEAD:feat/languito-production-upgrade
