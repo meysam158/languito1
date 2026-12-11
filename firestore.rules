@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.interfaceLang in ['fa', 'en_us', 'en_gb', 'ar'] &&
+             data.targetTrack in ['en_us', 'en_gb', 'fa_to_en', 'ar_basics'] &&
+             data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+             data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 100000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 500 &&
+             data.vipMember is bool &&
+             data.onboardingDone is bool &&
+             data.darkThemeMode in ['system', 'light', 'dark'] &&
+             data.persianNumerals is bool &&
+             data.notificationsEnabled is bool &&
+             data.completedLessons is list && data.completedLessons.size() <= 100 &&
+             (data.completedLessons.size() == 0 || data.completedLessons[0] is string) &&
+             data.masteredCardIds is list && data.masteredCardIds.size() <= 200 &&
+             (data.masteredCardIds.size() == 0 || data.masteredCardIds[0] is string);
+    }
+
+    function isValidLessonResult(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 64 &&
+             data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 120 &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.diamondsEarned is int && data.diamondsEarned >= 0 && data.diamondsEarned <= 1000;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.titleFa is string && data.titleFa.size() >= 1 && data.titleFa.size() <= 120 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 120 &&
+             data.bodyFa is string && data.bodyFa.size() >= 1 && data.bodyFa.size() <= 300 &&
+             data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 300 &&
+             data.category in ['streak', 'league', 'vip', 'community'] &&
+             data.unread is bool;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorBadge is string && data.authorBadge.size() >= 1 && data.authorBadge.size() <= 30 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 800 &&
+             data.languageTag in ['Persian', 'English US', 'English UK', 'Arabic'] &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000 &&
+             data.visibility == 'public';
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.league in ['Bronze', 'Emerald', 'Sapphire', 'Diamond'] &&
+             data.vipMember is bool &&
+             data.visibility == 'public';
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'interfaceLang', 'targetTrack',
+                         'xp', 'diamonds', 'streakDays', 'dailyGoalXp', 'vipMember',
+                         'onboardingDone', 'darkThemeMode', 'persianNumerals',
+                         'notificationsEnabled', 'completedLessons', 'masteredCardIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'interfaceLang', 'targetTrack',
+                         'xp', 'diamonds', 'streakDays', 'dailyGoalXp', 'vipMember',
+                         'onboardingDone', 'darkThemeMode', 'persianNumerals',
+                         'notificationsEnabled', 'completedLessons', 'masteredCardIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'interfaceLang', 'targetTrack',
+                         'xp', 'diamonds', 'streakDays', 'dailyGoalXp', 'vipMember',
+                         'onboardingDone', 'darkThemeMode', 'persianNumerals',
+                         'notificationsEnabled', 'completedLessons', 'masteredCardIds',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /lessonResults/{resultId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(resultId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(resultId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'lessonId', 'lessonTitle', 'scorePercent',
+                           'xpEarned', 'diamondsEarned', 'completedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'lessonId', 'lessonTitle', 'scorePercent',
+                           'xpEarned', 'diamondsEarned', 'completedAt'
+                         ]) &&
+                         incoming().completedAt is timestamp && incoming().completedAt <= request.time &&
+                         isValidLessonResult(incoming());
+
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(notifId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(notifId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'titleFa', 'titleEn', 'bodyFa', 'bodyEn',
+                           'category', 'unread', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'titleFa', 'titleEn', 'bodyFa', 'bodyEn',
+                           'category', 'unread', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidNotification(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(notifId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unread']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(notifId);
+      }
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().likesCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'authorBadge', 'title', 'body',
+                         'languageTag', 'likesCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorBadge', 'title', 'body',
+                         'languageTag', 'likesCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCommunityPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'languageTag', 'updatedAt'])) ||
+                         (incoming().likesCount == existing().likesCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+    }
+
+    match /leaderboardEntries/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'xp', 'streakDays',
+                         'league', 'vipMember', 'visibility', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'xp', 'streakDays',
+                         'league', 'vipMember', 'visibility', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'xp', 'streakDays', 'league', 'vipMember', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

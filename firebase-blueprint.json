@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Languito learner profile, language preferences, XP, diamonds, streaks, and progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the learner." },
+        "displayName": { "type": "string", "description": "Learner display name." },
+        "interfaceLang": {
+          "type": "string",
+          "enum": ["fa", "en_us", "en_gb", "ar"],
+          "description": "Active UI language code."
+        },
+        "targetTrack": {
+          "type": "string",
+          "enum": ["en_us", "en_gb", "fa_to_en", "ar_basics"],
+          "description": "Primary learning track."
+        },
+        "xp": { "type": "integer", "description": "Total experience points earned." },
+        "diamonds": { "type": "integer", "description": "In-app diamond balance." },
+        "streakDays": { "type": "integer", "description": "Consecutive learning days." },
+        "dailyGoalXp": { "type": "integer", "description": "Daily XP goal target." },
+        "vipMember": { "type": "boolean", "description": "Whether VIP scholarship benefits are unlocked." },
+        "onboardingDone": { "type": "boolean", "description": "Whether onboarding flow is completed." },
+        "darkThemeMode": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "Theme preference."
+        },
+        "persianNumerals": { "type": "boolean", "description": "Use Persian numerals (۰-۹) in RTL mode." },
+        "notificationsEnabled": { "type": "boolean", "description": "Whether daily reminders are enabled." },
+        "completedLessons": { "type": "array", "description": "List of completed lesson IDs (max 100)." },
+        "masteredCardIds": { "type": "array", "description": "List of mastered vocabulary card IDs (max 200)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "interfaceLang",
+        "targetTrack",
+        "xp",
+        "diamonds",
+        "streakDays",
+        "dailyGoalXp",
+        "vipMember",
+        "onboardingDone",
+        "darkThemeMode",
+        "persianNumerals",
+        "notificationsEnabled",
+        "completedLessons",
+        "masteredCardIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonResult": {
+      "title": "LessonResult",
+      "description": "Recorded lesson or sprint competition completion entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "lessonId": { "type": "string", "description": "Lesson or competition identifier." },
+        "lessonTitle": { "type": "string", "description": "Localized lesson title." },
+        "scorePercent": { "type": "integer", "description": "Accuracy score 0-100." },
+        "xpEarned": { "type": "integer", "description": "XP awarded." },
+        "diamondsEarned": { "type": "integer", "description": "Diamonds awarded." },
+        "completedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "lessonId", "lessonTitle", "scorePercent", "xpEarned", "diamondsEarned", "completedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification item for streaks, competitions, and VIP alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "titleFa": { "type": "string", "description": "Persian title." },
+        "titleEn": { "type": "string", "description": "English title." },
+        "bodyFa": { "type": "string", "description": "Persian body." },
+        "bodyEn": { "type": "string", "description": "English body." },
+        "category": { "type": "string", "enum": ["streak", "league", "vip", "community"] },
+        "unread": { "type": "boolean", "description": "Whether notification is unread." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "titleFa", "titleEn", "bodyFa", "bodyEn", "category", "unread", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public bilingual discussion post in the Languito community.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "Author Firebase UID." },
+        "authorName": { "type": "string", "description": "Public author display name." },
+        "authorBadge": { "type": "string", "description": "Author badge label." },
+        "title": { "type": "string", "description": "Discussion topic title." },
+        "body": { "type": "string", "description": "Discussion body text." },
+        "languageTag": { "type": "string", "enum": ["Persian", "English US", "English UK", "Arabic"] },
+        "likesCount": { "type": "integer", "description": "Number of likes." },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["authorId", "authorName", "authorBadge", "title", "body", "languageTag", "likesCount", "visibility", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public league leaderboard entry containing no PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Learner Firebase UID." },
+        "displayName": { "type": "string", "description": "Public learner display name." },
+        "xp": { "type": "integer", "description": "Total XP." },
+        "streakDays": { "type": "integer", "description": "Current streak days." },
+        "league": { "type": "string", "enum": ["Bronze", "Emerald", "Sapphire", "Diamond"] },
+        "vipMember": { "type": "boolean", "description": "VIP crown indicator." },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "displayName", "xp", "streakDays", "league", "vipMember", "visibility", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Learner profile and learning progress."
+    },
+    "/users/{userId}/lessonResults/{resultId}": {
+      "schema": { "$ref": "#/entities/LessonResult" },
+      "description": "Per-user lesson completion and accuracy logs."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user notification inbox."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Shared community discussion posts."
+    },
+    "/leaderboardEntries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public learner XP rankings."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Languito</string>
+    <string name="brand_persian">لانگیتو</string>
+    <string name="brand_english">Languito</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_sign_in_google_fa">ورود با حساب گوگل</string>
+</resources>

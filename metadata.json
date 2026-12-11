@@ -1,0 +1,6 @@
+{
+  "name": "Languito",
+  "description": "Bilingual Persian, English, and Arabic language learning application powered by standardized Vazirmatn typography.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
